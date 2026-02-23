@@ -1,0 +1,1490 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Calorie Tracker</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+      background: #006A4E;
+      color: #0A1F18;
+      min-height: 100vh;
+      padding: 1rem;
+    }
+
+    .container { max-width: 1200px; margin: 0 auto; }
+    h1 { font-size: 1.5rem; color: #E0FFF7; }
+    h2 { font-size: 1.1rem; color: #2D4A3E; margin-bottom: 0.75rem; }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1.5rem;
+    }
+
+    .header-btns { display: flex; gap: 0.5rem; }
+
+    .header-btns button {
+      background: rgba(255,255,255,0.15);
+      border: 1px solid rgba(255,255,255,0.25);
+      color: #E0FFF7;
+      padding: 0.4rem 0.75rem;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 0.8rem;
+    }
+
+    .header-btns button:hover { background: rgba(255,255,255,0.25); border-color: rgba(255,255,255,0.4); color: #fff; }
+
+    /* Settings panel */
+    .setup-panel {
+      background: #FAFDFB;
+      border: 1px solid #C8DDD4;
+      border-radius: 8px;
+      padding: 1rem;
+      margin-bottom: 1.5rem;
+      display: none;
+      box-shadow: 0 1px 4px rgba(0,106,78,0.08);
+    }
+
+    .setup-panel.visible { display: block; }
+
+    .setup-panel h3 {
+      font-size: 0.85rem;
+      color: #2D4A3E;
+      margin-bottom: 0.5rem;
+    }
+
+    .settings-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 0.5rem 1rem;
+      margin-bottom: 0.75rem;
+    }
+
+    .settings-grid label {
+      font-size: 0.75rem;
+      color: #5C7D6F;
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+    }
+
+    .settings-grid input {
+      padding: 0.4rem;
+      border-radius: 4px;
+      border: 1px solid #9DBFB0;
+      background: #E8F2ED;
+      color: #0A1F18;
+      font-size: 0.85rem;
+      width: 100%;
+    }
+
+    .settings-grid input:focus { outline: 2px solid #006A4E; outline-offset: -1px; border-color: #006A4E; }
+
+    .setup-panel .row {
+      display: flex;
+      gap: 0.5rem;
+      margin-top: 0.5rem;
+      align-items: center;
+    }
+
+    .setup-panel .save-btn {
+      padding: 0.4rem 1rem;
+      background: #006A4E;
+      color: #E0FFF7;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 0.85rem;
+    }
+
+    .setup-panel .save-btn:hover { background: #005540; }
+
+    .saved-msg { font-size: 0.8rem; color: #008461; margin-left: 0.5rem; }
+
+    .settings-divider {
+      margin-top: 0.75rem;
+      border-top: 1px solid #D4E4DC;
+      padding-top: 0.75rem;
+    }
+
+    /* Upload panel (collapsible like settings) */
+    .upload-panel {
+      background: #FAFDFB;
+      border: 1px solid #C8DDD4;
+      border-radius: 8px;
+      padding: 1rem;
+      margin-bottom: 1.5rem;
+      display: none;
+      box-shadow: 0 1px 4px rgba(0,106,78,0.08);
+    }
+
+    .upload-panel.visible { display: block; }
+
+    /* Summary cards */
+    .summary {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 0.75rem;
+      margin-bottom: 1rem;
+    }
+
+    .card {
+      background: #FAFDFB;
+      border: 1px solid #C8DDD4;
+      border-radius: 10px;
+      padding: 0.75rem 0.5rem;
+      text-align: center;
+      box-shadow: 0 1px 4px rgba(0,106,78,0.08);
+    }
+
+    .card .value {
+      font-size: 1.4rem;
+      font-weight: 700;
+      color: #004331;
+      line-height: 1.2;
+    }
+
+    .card .label {
+      font-size: 0.65rem;
+      color: #5C7D6F;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-top: 0.15rem;
+    }
+
+    .card .sub {
+      font-size: 0.65rem;
+      color: #5C7D6F;
+      margin-top: 0.15rem;
+    }
+
+    .card.cal { border-top: 3px solid #B91C3A; }
+    .card.pro { border-top: 3px solid #006A4E; }
+    .card.carb { border-top: 3px solid #A66E00; }
+    .card.fat { border-top: 3px solid #00516A; }
+
+    /* Macro progress bars */
+    .macro-bars { margin-bottom: 1.5rem; }
+
+    .macro-bar-row {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      margin-bottom: 0.4rem;
+    }
+
+    .macro-bar-label {
+      font-size: 0.75rem;
+      color: rgba(255,255,255,0.7);
+      width: 55px;
+      flex-shrink: 0;
+    }
+
+    .macro-bar-track {
+      flex: 1;
+      background: rgba(0,0,0,0.2);
+      border-radius: 20px;
+      height: 8px;
+      overflow: hidden;
+      border: 1px solid rgba(255,255,255,0.1);
+    }
+
+    .macro-bar-fill {
+      height: 100%;
+      border-radius: 20px;
+      transition: width 0.5s ease;
+    }
+
+    .macro-bar-fill.cal { background: linear-gradient(90deg, #B91C3A, #d4294a); }
+    .macro-bar-fill.pro { background: linear-gradient(90deg, #006A4E, #008461); }
+    .macro-bar-fill.carb { background: linear-gradient(90deg, #A66E00, #c48200); }
+    .macro-bar-fill.fat { background: linear-gradient(90deg, #00516A, #006a8a); }
+
+    .macro-bar-fill.over { background: linear-gradient(90deg, #B91C3A, #d4294a) !important; }
+
+    .macro-bar-nums {
+      font-size: 0.7rem;
+      color: rgba(255,255,255,0.6);
+      width: 75px;
+      text-align: right;
+      flex-shrink: 0;
+    }
+
+    /* 7-day trend chart */
+    .trend-chart {
+      background: #FAFDFB;
+      border: 1px solid #C8DDD4;
+      border-radius: 10px;
+      padding: 0.75rem 1rem;
+      margin-bottom: 1.5rem;
+      box-shadow: 0 1px 4px rgba(0,106,78,0.08);
+    }
+
+    .trend-chart h3 {
+      font-size: 0.7rem;
+      color: #5C7D6F;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 0.75rem;
+    }
+
+    .trend-bars {
+      display: flex;
+      align-items: flex-end;
+      gap: 0.5rem;
+      height: 100px;
+    }
+
+    .trend-bar-col {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      height: 100%;
+      justify-content: flex-end;
+    }
+
+    .trend-bar {
+      width: 100%;
+      max-width: 48px;
+      border-radius: 4px 4px 0 0;
+      min-height: 2px;
+      transition: height 0.3s ease;
+    }
+
+    .trend-bar.under { background: #006A4E; }
+    .trend-bar.over { background: #B91C3A; }
+    .trend-bar.empty { background: #D4E4DC; min-height: 2px; }
+
+    .trend-labels {
+      display: flex;
+      gap: 0.5rem;
+      margin-top: 0.35rem;
+    }
+
+    .trend-label {
+      flex: 1;
+      text-align: center;
+      font-size: 0.6rem;
+      color: #5C7D6F;
+      line-height: 1.3;
+    }
+
+    .trend-label .trend-cal {
+      font-size: 0.6rem;
+      font-weight: 600;
+      color: #2D4A3E;
+    }
+
+    /* Date nav */
+    .date-nav {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .date-nav button {
+      background: rgba(255,255,255,0.15);
+      border: 1px solid rgba(255,255,255,0.25);
+      color: #E0FFF7;
+      width: 32px;
+      height: 32px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 1rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .date-nav button:hover { background: rgba(255,255,255,0.25); }
+    .date-nav span { font-size: 0.95rem; color: #E0FFF7; }
+
+    .copy-prev-btn {
+      background: rgba(255,255,255,0.15);
+      border: 1px solid rgba(255,255,255,0.25);
+      color: #E0FFF7;
+      padding: 0.4rem 0.85rem;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 0.8rem;
+      margin-left: auto;
+      white-space: nowrap;
+      width: auto !important;
+      height: auto !important;
+    }
+
+    .copy-prev-btn:hover { background: rgba(255,255,255,0.25); border-color: rgba(255,255,255,0.4); }
+
+    /* Manual entry form */
+    .manual-entry {
+      background: #FAFDFB;
+      border: 1px solid #C8DDD4;
+      border-radius: 10px;
+      padding: 0.75rem 1rem;
+      margin-bottom: 1.25rem;
+      box-shadow: 0 1px 4px rgba(0,106,78,0.08);
+    }
+
+    .manual-entry h3 {
+      font-size: 0.7rem;
+      color: #5C7D6F;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 0.5rem;
+    }
+
+    .manual-entry-grid {
+      display: grid;
+      grid-template-columns: 1fr 3fr 1fr 1fr;
+      gap: 0.5rem;
+      align-items: end;
+    }
+
+    .manual-entry-grid label {
+      font-size: 0.7rem;
+      color: #5C7D6F;
+      display: flex;
+      flex-direction: column;
+      gap: 0.2rem;
+    }
+
+    .manual-entry-grid label.span3 {
+      grid-column: span 3;
+    }
+
+    .manual-entry-grid input,
+    .manual-entry-grid select {
+      padding: 0.4rem;
+      border-radius: 4px;
+      border: 1px solid #9DBFB0;
+      background: #E8F2ED;
+      color: #0A1F18;
+      font-size: 0.85rem;
+      width: 100%;
+      font-family: inherit;
+    }
+
+    .manual-entry-grid input:focus,
+    .manual-entry-grid select:focus { outline: 2px solid #006A4E; outline-offset: -1px; border-color: #006A4E; }
+
+    .manual-entry-grid textarea {
+      padding: 0.4rem;
+      border-radius: 4px;
+      border: 1px solid #9DBFB0;
+      background: #E8F2ED;
+      color: #0A1F18;
+      font-size: 0.85rem;
+      width: 100%;
+      font-family: inherit;
+      resize: vertical;
+      min-height: 2rem;
+    }
+
+    .manual-entry-grid textarea:focus { outline: 2px solid #006A4E; outline-offset: -1px; border-color: #006A4E; }
+
+    .manual-entry-actions {
+      margin-top: 0.5rem;
+      display: flex;
+      gap: 0.5rem;
+      align-items: center;
+    }
+
+    .manual-entry-actions button {
+      padding: 0.4rem 1rem;
+      background: #006A4E;
+      color: #E0FFF7;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 0.8rem;
+    }
+
+    .manual-entry-actions button:hover { background: #005540; }
+
+    /* Meal groups */
+    .meal-group { margin-bottom: 1.25rem; }
+
+    .meal-header {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: rgba(255,255,255,0.6);
+      padding-bottom: 0.4rem;
+      border-bottom: 1px solid rgba(255,255,255,0.15);
+      margin-bottom: 0.5rem;
+    }
+
+    .meal-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0.6rem 0.75rem;
+      background: #E8F2ED;
+      border-radius: 8px;
+      margin-bottom: 0.35rem;
+    }
+
+    .meal-item:hover { background: #E2EEE8; }
+
+    .item-name {
+      font-size: 0.9rem;
+      color: #0A1F18;
+      flex: 1;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .item-macros {
+      display: flex;
+      gap: 1rem;
+      font-size: 0.75rem;
+      color: #5C7D6F;
+      flex-shrink: 0;
+      margin-left: 1rem;
+    }
+
+    .item-macros span { white-space: nowrap; }
+    .macro-cal { color: #B91C3A; }
+    .macro-pro { color: #006A4E; }
+    .macro-carb { color: #A66E00; }
+    .macro-fat { color: #00516A; }
+
+    .item-qty {
+      font-size: 0.7rem;
+      color: #5C7D6F;
+      margin-left: 0.4rem;
+    }
+
+    .item-actions {
+      display: flex;
+      gap: 0.15rem;
+      flex-shrink: 0;
+      margin-left: 0.5rem;
+    }
+
+    .item-btn {
+      background: none;
+      border: none;
+      color: #94B0A3;
+      cursor: pointer;
+      font-size: 0.85rem;
+      padding: 0.2rem 0.35rem;
+      border-radius: 4px;
+      line-height: 1;
+    }
+
+    .item-btn:hover { color: #006A4E; background: #DBF0E8; }
+    .item-btn.del:hover { color: #B91C3A; background: #fce4e8; }
+    .item-btn.fav-active { color: #A66E00; }
+
+    /* Favorites */
+    .favorites-section {
+      margin-bottom: 1rem;
+    }
+
+    .favorites-section h3 {
+      font-size: 0.7rem;
+      color: rgba(255,255,255,0.6);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 0.4rem;
+    }
+
+    .fav-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.35rem;
+    }
+
+    .fav-chip {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      background: #FAFDFB;
+      border: 1px solid #C8DDD4;
+      border-radius: 20px;
+      padding: 0.3rem 0.5rem 0.3rem 0.7rem;
+      font-size: 0.75rem;
+      color: #2D4A3E;
+      box-shadow: 0 1px 3px rgba(0,106,78,0.08);
+    }
+
+    .fav-chip .fav-macros {
+      font-size: 0.65rem;
+      color: #5C7D6F;
+    }
+
+    .fav-chip button {
+      background: #006A4E;
+      border: none;
+      color: #E0FFF7;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      cursor: pointer;
+      font-size: 0.75rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      line-height: 1;
+    }
+
+    .fav-chip button:hover { background: #005540; }
+
+    .fav-chip .fav-remove {
+      background: none;
+      color: #94B0A3;
+      width: 18px;
+      height: 18px;
+      font-size: 0.7rem;
+    }
+
+    .fav-chip .fav-remove:hover { color: #B91C3A; background: #fce4e8; }
+
+    /* Upload area */
+    .upload-area {
+      border: 2px dashed #C8DDD4;
+      border-radius: 8px;
+      padding: 1.5rem;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color 0.2s;
+    }
+
+    .upload-area:hover, .upload-area.dragover { border-color: #006A4E; }
+    .upload-area p { color: #5C7D6F; font-size: 0.85rem; }
+    .upload-area input[type="file"] { display: none; }
+
+    .btn-row { display: flex; gap: 0.5rem; margin-top: 0.75rem; flex-wrap: wrap; }
+
+    .btn {
+      padding: 0.45rem 0.9rem;
+      border: 1px solid #C8DDD4;
+      border-radius: 6px;
+      background: #FAFDFB;
+      color: #2D4A3E;
+      cursor: pointer;
+      font-size: 0.8rem;
+    }
+
+    .btn:hover { background: #E2EEE8; }
+    .btn-primary { background: #006A4E; border-color: #006A4E; color: #E0FFF7; }
+    .btn-primary:hover { background: #005540; }
+    .btn-danger { border-color: #B91C3A; color: #B91C3A; }
+    .btn-danger:hover { background: #fce4e8; }
+
+    /* Status */
+    .status {
+      padding: 0.5rem 0.75rem;
+      border-radius: 6px;
+      margin-bottom: 1rem;
+      font-size: 0.8rem;
+      display: none;
+      transition: opacity 0.5s ease;
+    }
+
+    .status.success { display: block; background: #DBF0E8; border: 1px solid #9DBFB0; color: #004331; }
+    .status.error { display: block; background: #fce4e8; border: 1px solid #e0a0a8; color: #B91C3A; }
+    .status.loading { display: block; background: #DBF0E8; border: 1px solid #9DBFB0; color: #005540; }
+    .status.fade-out { opacity: 0; }
+
+    .json-preview {
+      background: #E8F2ED;
+      border: 1px solid #C8DDD4;
+      border-radius: 6px;
+      padding: 0.75rem;
+      margin-top: 0.75rem;
+      max-height: 150px;
+      overflow-y: auto;
+      font-family: 'Cascadia Code', 'Fira Code', monospace;
+      font-size: 0.75rem;
+      color: #5C7D6F;
+      display: none;
+      white-space: pre-wrap;
+      word-break: break-all;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 3rem;
+      color: #94B0A3;
+      font-size: 0.9rem;
+    }
+
+    .data-info {
+      font-size: 0.75rem;
+      color: rgba(255,255,255,0.5);
+      text-align: center;
+      margin-top: 1.5rem;
+    }
+
+    @media (max-width: 900px) {
+      .manual-entry-grid {
+        grid-template-columns: 1fr 1fr;
+      }
+      .manual-entry-grid label.span3 {
+        grid-column: span 1;
+      }
+      .trend-bar { max-width: 36px; }
+    }
+
+    @media (max-width: 600px) {
+      body { padding: 0.5rem; }
+      .summary { grid-template-columns: repeat(2, 1fr); }
+      .settings-grid { grid-template-columns: 1fr; }
+      .item-macros { gap: 0.5rem; }
+      .item-macros .macro-carb, .item-macros .macro-fat { display: none; }
+      .manual-entry-grid {
+        grid-template-columns: 1fr 1fr;
+      }
+      .manual-entry-grid label.span3 {
+        grid-column: span 2;
+      }
+      .date-nav { flex-wrap: wrap; }
+      .trend-bars { height: 70px; }
+      .trend-bar { max-width: 28px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Calorie Tracker</h1>
+      <div class="header-btns">
+        <button onclick="exportAll()">Export</button>
+        <button onclick="toggleUpload()">Upload</button>
+        <button onclick="toggleSetup()">Settings</button>
+      </div>
+    </header>
+
+    <!-- Settings -->
+    <div class="setup-panel" id="setup">
+      <h3>Body Stats</h3>
+      <div class="settings-grid">
+        <label>Current Weight (lbs)<input type="number" id="setCurrWeight" /></label>
+        <label>Goal Weight (lbs)<input type="number" id="setGoalWeight" /></label>
+        <label>Current Body Fat %<input type="number" id="setCurrBf" /></label>
+        <label>Goal Body Fat %<input type="number" id="setGoalBf" /></label>
+      </div>
+
+      <div class="settings-divider"></div>
+      <h3>Daily Macro Targets</h3>
+      <div class="settings-grid">
+        <label>Calories<input type="number" id="setCalTarget" /></label>
+        <label>Protein (g)<input type="number" id="setProTarget" /></label>
+        <label>Carbs (g)<input type="number" id="setCarbTarget" /></label>
+        <label>Fat (g)<input type="number" id="setFatTarget" /></label>
+      </div>
+      <p style="font-size:0.7rem;color:#5C7D6F;margin-top:0.25rem;">Based on Katch-McArdle BMR + light activity (1.375x) + 500cal deficit</p>
+
+      <div class="row">
+        <button class="save-btn" onclick="recalcTargets()">Recalculate</button>
+        <button class="save-btn" onclick="saveAllSettings()">Save</button>
+        <span class="saved-msg" id="savedMsg"></span>
+      </div>
+
+      <div class="settings-divider">
+        <label style="font-size:0.8rem;color:#B91C3A;">Danger Zone</label>
+        <div class="row">
+          <button class="btn btn-danger" onclick="clearAllData()" style="padding:0.3rem 0.75rem;font-size:0.8rem;">Clear All Data</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Upload (collapsible) -->
+    <div class="upload-panel" id="uploadPanel">
+      <h2>Import Meals</h2>
+      <div class="upload-area" id="dropZone" onclick="document.getElementById('fileInput').click()">
+        <p>Drop JSON file here or tap to browse</p>
+        <input type="file" id="fileInput" accept=".json" multiple />
+      </div>
+      <div style="display:flex;align-items:center;justify-content:center;gap:0.5rem;color:#5C7D6F;font-size:0.75rem;margin:0.75rem 0;">
+        <span>or paste JSON below</span>
+        <button onclick="copySampleFormat()" style="background:none;border:1px solid #9DBFB0;color:#5C7D6F;padding:0.15rem 0.5rem;border-radius:4px;cursor:pointer;font-size:0.7rem;">Copy sample format</button>
+      </div>
+      <textarea id="pasteJson" rows="5" placeholder="Paste your JSON here..." style="width:100%;padding:0.5rem;border-radius:6px;border:1px solid #9DBFB0;background:#E8F2ED;color:#0A1F18;font-family:'Cascadia Code','Fira Code',monospace;font-size:0.75rem;resize:vertical;"></textarea>
+      <div class="json-preview" id="jsonPreview"></div>
+      <div class="btn-row">
+        <button class="btn btn-primary" id="uploadBtn" onclick="saveData()" disabled>Save File Entries</button>
+        <button class="btn btn-primary" onclick="importPastedJson()">Import Pasted JSON</button>
+      </div>
+    </div>
+
+    <!-- Status -->
+    <div class="status" id="status"></div>
+
+    <!-- Summary cards -->
+    <div class="summary">
+      <div class="card cal">
+        <div class="value" id="totalCal">--</div>
+        <div class="label">Calories</div>
+        <div class="sub" id="calRemain"></div>
+      </div>
+      <div class="card pro">
+        <div class="value" id="totalPro">--</div>
+        <div class="label">Protein</div>
+        <div class="sub" id="proRemain"></div>
+      </div>
+      <div class="card carb">
+        <div class="value" id="totalCarb">--</div>
+        <div class="label">Carbs</div>
+        <div class="sub" id="carbRemain"></div>
+      </div>
+      <div class="card fat">
+        <div class="value" id="totalFat">--</div>
+        <div class="label">Fat</div>
+        <div class="sub" id="fatRemain"></div>
+      </div>
+    </div>
+
+    <!-- Macro progress bars -->
+    <div class="macro-bars" id="macroBars">
+      <div class="macro-bar-row">
+        <span class="macro-bar-label">Calories</span>
+        <div class="macro-bar-track"><div class="macro-bar-fill cal" id="barCal" style="width:0%"></div></div>
+        <span class="macro-bar-nums" id="barCalText">0 / 1950</span>
+      </div>
+      <div class="macro-bar-row">
+        <span class="macro-bar-label">Protein</span>
+        <div class="macro-bar-track"><div class="macro-bar-fill pro" id="barPro" style="width:0%"></div></div>
+        <span class="macro-bar-nums" id="barProText">0 / 150g</span>
+      </div>
+      <div class="macro-bar-row">
+        <span class="macro-bar-label">Carbs</span>
+        <div class="macro-bar-track"><div class="macro-bar-fill carb" id="barCarb" style="width:0%"></div></div>
+        <span class="macro-bar-nums" id="barCarbText">0 / 210g</span>
+      </div>
+      <div class="macro-bar-row">
+        <span class="macro-bar-label">Fat</span>
+        <div class="macro-bar-track"><div class="macro-bar-fill fat" id="barFat" style="width:0%"></div></div>
+        <span class="macro-bar-nums" id="barFatText">0 / 55g</span>
+      </div>
+    </div>
+
+    <!-- 7-day trend chart -->
+    <div class="trend-chart" id="trendChart">
+      <h3>7-Day Calorie Trend</h3>
+      <div class="trend-bars" id="trendBars"></div>
+      <div class="trend-labels" id="trendLabels"></div>
+    </div>
+
+    <!-- Date navigation -->
+    <div class="date-nav">
+      <button onclick="changeDate(-1)">&larr;</button>
+      <span id="currentDate">--</span>
+      <button onclick="changeDate(1)">&rarr;</button>
+      <button class="copy-prev-btn" onclick="toggleManualEntry()">+ Add Entry</button>
+    </div>
+
+    <!-- Favorites quick-add -->
+    <div class="favorites-section" id="favoritesSection" style="display:none;">
+      <h3>Favorites</h3>
+      <div class="fav-list" id="favList"></div>
+    </div>
+
+    <!-- Manual entry form (collapsible) -->
+    <div class="manual-entry" id="manualEntry" style="display:none;">
+      <h3 id="entryFormTitle">Add Entry</h3>
+      <div class="manual-entry-grid">
+        <label>Meal
+          <input type="text" id="entryMeal" list="mealOptions" placeholder="e.g. lunch" />
+          <datalist id="mealOptions">
+            <option value="breakfast">
+            <option value="morning snack">
+            <option value="lunch">
+            <option value="afternoon snack">
+            <option value="dinner">
+            <option value="snack">
+            <option value="other">
+          </datalist>
+        </label>
+        <label class="span3">Item Name
+          <input type="text" id="entryName" placeholder="e.g. Chicken Breast" />
+        </label>
+        <label>Calories
+          <input type="number" id="entryCal" placeholder="0" />
+        </label>
+        <label>Protein (g)
+          <input type="number" id="entryPro" placeholder="0" />
+        </label>
+        <label>Carbs (g)
+          <input type="number" id="entryCarb" placeholder="0" />
+        </label>
+        <label>Fat (g)
+          <input type="number" id="entryFat" placeholder="0" />
+        </label>
+        <label>Qty
+          <input type="number" id="entryQty" value="1" min="1" />
+        </label>
+        <label class="span3">Notes
+          <textarea id="entryNotes" rows="1" placeholder="Optional notes"></textarea>
+        </label>
+      </div>
+      <div class="manual-entry-actions">
+        <button id="entrySubmitBtn" onclick="addManualEntry()">Add Entry</button>
+        <button id="entryCancelBtn" onclick="cancelEdit()" style="display:none;background:#94B0A3;">Cancel</button>
+      </div>
+    </div>
+
+    <!-- Meal list -->
+    <div id="mealList">
+      <div class="empty-state">No entries yet. Upload a JSON file or add entries manually.</div>
+    </div>
+
+    <div class="data-info" id="dataInfo"></div>
+  </div>
+
+  <script>
+    let pendingData = null;
+    let allData = [];
+    let viewDate = todayStr();
+    let statusTimer = null;
+    let editingIndex = -1;
+    const STORAGE_KEY = 'fitness_tracker_data';
+    const SETTINGS_KEY = 'fitness_tracker_settings';
+    const FAVORITES_KEY = 'fitness_tracker_favorites';
+    const MEAL_ORDER = ['breakfast', 'morning snack', 'lunch', 'afternoon snack', 'dinner', 'snack', 'other'];
+
+    const DEFAULT_SETTINGS = {
+      current_weight: 155,
+      goal_weight: 150,
+      current_bf: 20,
+      goal_bf: 15,
+      cal_target: 1680,
+      pro_target: 150,
+      carb_target: 146,
+      fat_target: 55
+    };
+
+    function todayStr() {
+      return new Date().toISOString().slice(0, 10);
+    }
+
+    // --- Settings ---
+    function getSettings() {
+      try {
+        return { ...DEFAULT_SETTINGS, ...JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}') };
+      } catch { return { ...DEFAULT_SETTINGS }; }
+    }
+
+    function saveSettings(s) {
+      localStorage.setItem(SETTINGS_KEY, JSON.stringify(s));
+    }
+
+    function recalcTargets() {
+      const w = parseFloat(document.getElementById('setCurrWeight').value) || 155;
+      const bf = parseFloat(document.getElementById('setCurrBf').value) || 20;
+      const gw = parseFloat(document.getElementById('setGoalWeight').value) || 150;
+
+      const leanMassKg = (w * (1 - bf / 100)) * 0.4536;
+      const bmr = 370 + (21.6 * leanMassKg);
+      const tdee = Math.round(bmr * 1.375);
+      const calTarget = Math.round(tdee - 500);
+      const proTarget = Math.round(gw * 1);
+      const fatTarget = Math.round(w * 0.35);
+      const carbTarget = Math.round((calTarget - (proTarget * 4) - (fatTarget * 9)) / 4);
+
+      document.getElementById('setCalTarget').value = calTarget;
+      document.getElementById('setProTarget').value = proTarget;
+      document.getElementById('setCarbTarget').value = carbTarget;
+      document.getElementById('setFatTarget').value = fatTarget;
+    }
+
+    function saveAllSettings() {
+      const s = {
+        current_weight: parseFloat(document.getElementById('setCurrWeight').value) || DEFAULT_SETTINGS.current_weight,
+        goal_weight: parseFloat(document.getElementById('setGoalWeight').value) || DEFAULT_SETTINGS.goal_weight,
+        current_bf: parseFloat(document.getElementById('setCurrBf').value) || DEFAULT_SETTINGS.current_bf,
+        goal_bf: parseFloat(document.getElementById('setGoalBf').value) || DEFAULT_SETTINGS.goal_bf,
+        cal_target: parseInt(document.getElementById('setCalTarget').value) || DEFAULT_SETTINGS.cal_target,
+        pro_target: parseInt(document.getElementById('setProTarget').value) || DEFAULT_SETTINGS.pro_target,
+        carb_target: parseInt(document.getElementById('setCarbTarget').value) || DEFAULT_SETTINGS.carb_target,
+        fat_target: parseInt(document.getElementById('setFatTarget').value) || DEFAULT_SETTINGS.fat_target
+      };
+      saveSettings(s);
+      document.getElementById('savedMsg').textContent = 'Saved!';
+      renderDay();
+    }
+
+    function populateSettings() {
+      const s = getSettings();
+      document.getElementById('setCurrWeight').value = s.current_weight;
+      document.getElementById('setGoalWeight').value = s.goal_weight;
+      document.getElementById('setCurrBf').value = s.current_bf;
+      document.getElementById('setGoalBf').value = s.goal_bf;
+      document.getElementById('setCalTarget').value = s.cal_target;
+      document.getElementById('setProTarget').value = s.pro_target;
+      document.getElementById('setCarbTarget').value = s.carb_target;
+      document.getElementById('setFatTarget').value = s.fat_target;
+    }
+
+    function toggleSetup() {
+      document.getElementById('setup').classList.toggle('visible');
+    }
+
+    function toggleUpload() {
+      document.getElementById('uploadPanel').classList.toggle('visible');
+    }
+
+    // --- Storage ---
+    function loadFromStorage() {
+      try { allData = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]'); } catch { allData = []; }
+      updateDataInfo();
+      renderDay();
+      renderTrend();
+    }
+
+    function saveToStorage() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(allData));
+      updateDataInfo();
+    }
+
+    function updateDataInfo() {
+      const dates = new Set(allData.map(r => String(r.date || '').slice(0, 10)));
+      document.getElementById('dataInfo').textContent =
+        allData.length + ' meal entries across ' + dates.size + ' day(s) stored locally';
+    }
+
+    // --- Export ---
+    function exportAll() {
+      const exportData = { meals: allData, settings: getSettings() };
+      if (!allData.length) { showStatus('No data to export', 'error'); return; }
+      const blob = new Blob([JSON.stringify(exportData, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'fitness-data-' + todayStr() + '.json';
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function clearAllData() {
+      if (!confirm('Delete ALL entries? This cannot be undone.')) return;
+      allData = [];
+      saveToStorage();
+      renderDay();
+      renderTrend();
+      showStatus('All data cleared', 'success');
+    }
+
+    // --- Status (auto-dismiss) ---
+    function showStatus(msg, type) {
+      const el = document.getElementById('status');
+      el.textContent = msg;
+      el.className = 'status ' + type;
+      el.style.opacity = '';
+
+      if (statusTimer) clearTimeout(statusTimer);
+      statusTimer = null;
+
+      if (type === 'success' || type === 'error') {
+        statusTimer = setTimeout(() => {
+          el.classList.add('fade-out');
+          setTimeout(() => {
+            el.className = 'status';
+            el.style.opacity = '';
+          }, 500);
+        }, 3000);
+      }
+    }
+
+    function clearStatus() {
+      if (statusTimer) clearTimeout(statusTimer);
+      statusTimer = null;
+      const el = document.getElementById('status');
+      el.className = 'status';
+      el.style.opacity = '';
+    }
+
+    // --- Date nav ---
+    function changeDate(dir) {
+      const d = new Date(viewDate + 'T12:00:00');
+      d.setDate(d.getDate() + dir);
+      viewDate = d.toISOString().slice(0, 10);
+      renderDay();
+      renderTrend();
+    }
+
+    // --- Manual Entry ---
+    function toggleManualEntry() {
+      const el = document.getElementById('manualEntry');
+      el.style.display = el.style.display === 'none' ? 'block' : 'none';
+    }
+
+    function addManualEntry() {
+      const name = document.getElementById('entryName').value.trim();
+      if (!name) { showStatus('Enter an item name', 'error'); return; }
+
+      const entry = {
+        date: editingIndex >= 0 ? (allData[editingIndex].date || viewDate) : viewDate,
+        meal: document.getElementById('entryMeal').value.trim() || 'other',
+        item: name,
+        calories: parseFloat(document.getElementById('entryCal').value) || 0,
+        protein_g: parseFloat(document.getElementById('entryPro').value) || 0,
+        carbs_g: parseFloat(document.getElementById('entryCarb').value) || 0,
+        fat_g: parseFloat(document.getElementById('entryFat').value) || 0,
+        quantity: parseInt(document.getElementById('entryQty').value) || 1
+      };
+
+      const notes = document.getElementById('entryNotes').value.trim();
+      if (notes) entry.notes = notes;
+
+      if (editingIndex >= 0) {
+        allData[editingIndex] = entry;
+        cancelEdit();
+        showStatus('Updated: ' + name, 'success');
+      } else {
+        allData.push(entry);
+        // Clear fields but keep meal selection
+        document.getElementById('entryName').value = '';
+        document.getElementById('entryCal').value = '';
+        document.getElementById('entryPro').value = '';
+        document.getElementById('entryCarb').value = '';
+        document.getElementById('entryFat').value = '';
+        document.getElementById('entryQty').value = '1';
+        document.getElementById('entryNotes').value = '';
+        showStatus('Added: ' + name, 'success');
+      }
+
+      saveToStorage();
+      renderDay();
+      renderTrend();
+    }
+
+    // --- Delete Entry ---
+    function deleteEntry(index) {
+      const entry = allData[index];
+      if (!entry) return;
+      const itemName = entry.item || entry.name || 'this entry';
+      if (!confirm('Delete "' + itemName + '"?')) return;
+
+      allData.splice(index, 1);
+      saveToStorage();
+      if (editingIndex === index) cancelEdit();
+      else if (editingIndex > index) editingIndex--;
+      renderDay();
+      renderTrend();
+      showStatus('Deleted: ' + itemName, 'success');
+    }
+
+    // --- Edit Entry ---
+    function editEntry(index) {
+      const entry = allData[index];
+      if (!entry) return;
+
+      editingIndex = index;
+
+      // Show and populate the form
+      document.getElementById('manualEntry').style.display = 'block';
+      document.getElementById('entryFormTitle').textContent = 'Edit Entry';
+      document.getElementById('entrySubmitBtn').textContent = 'Save Changes';
+      document.getElementById('entryCancelBtn').style.display = '';
+
+      document.getElementById('entryMeal').value = entry.meal || 'other';
+      document.getElementById('entryName').value = entry.item || entry.name || '';
+      document.getElementById('entryCal').value = entry.calories || '';
+      document.getElementById('entryPro').value = entry.protein_g || '';
+      document.getElementById('entryCarb').value = entry.carbs_g || '';
+      document.getElementById('entryFat').value = entry.fat_g || '';
+      document.getElementById('entryQty').value = entry.quantity || 1;
+      document.getElementById('entryNotes').value = entry.notes || '';
+
+      // Scroll to form
+      document.getElementById('manualEntry').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    function cancelEdit() {
+      editingIndex = -1;
+      document.getElementById('entryFormTitle').textContent = 'Add Entry';
+      document.getElementById('entrySubmitBtn').textContent = 'Add Entry';
+      document.getElementById('entryCancelBtn').style.display = 'none';
+
+      document.getElementById('entryMeal').value = '';
+      document.getElementById('entryName').value = '';
+      document.getElementById('entryCal').value = '';
+      document.getElementById('entryPro').value = '';
+      document.getElementById('entryCarb').value = '';
+      document.getElementById('entryFat').value = '';
+      document.getElementById('entryQty').value = '1';
+      document.getElementById('entryNotes').value = '';
+    }
+
+    // --- Favorites ---
+    function getFavorites() {
+      try { return JSON.parse(localStorage.getItem(FAVORITES_KEY) || '[]'); } catch { return []; }
+    }
+
+    function saveFavorites(favs) {
+      localStorage.setItem(FAVORITES_KEY, JSON.stringify(favs));
+    }
+
+    function isFavorite(entry) {
+      const favs = getFavorites();
+      const name = (entry.item || entry.name || '').toLowerCase();
+      return favs.some(f => (f.item || '').toLowerCase() === name);
+    }
+
+    function toggleFavorite(index) {
+      const entry = allData[index];
+      if (!entry) return;
+      const favs = getFavorites();
+      const name = (entry.item || entry.name || '').toLowerCase();
+      const existIdx = favs.findIndex(f => (f.item || '').toLowerCase() === name);
+
+      if (existIdx >= 0) {
+        favs.splice(existIdx, 1);
+        showStatus('Removed from favorites', 'success');
+      } else {
+        favs.push({
+          meal: entry.meal || 'other',
+          item: entry.item || entry.name || '?',
+          calories: num(entry.calories),
+          protein_g: num(entry.protein_g),
+          carbs_g: num(entry.carbs_g),
+          fat_g: num(entry.fat_g),
+          quantity: entry.quantity || 1
+        });
+        showStatus('Added to favorites!', 'success');
+      }
+
+      saveFavorites(favs);
+      renderFavorites();
+      renderDay();
+    }
+
+    function quickAddFavorite(favIndex) {
+      const favs = getFavorites();
+      const fav = favs[favIndex];
+      if (!fav) return;
+
+      allData.push({ ...fav, date: viewDate });
+      saveToStorage();
+      renderDay();
+      renderTrend();
+      showStatus('Added: ' + fav.item, 'success');
+    }
+
+    function removeFavorite(favIndex) {
+      const favs = getFavorites();
+      if (!favs[favIndex]) return;
+      const name = favs[favIndex].item;
+      favs.splice(favIndex, 1);
+      saveFavorites(favs);
+      renderFavorites();
+      renderDay();
+      showStatus('Removed "' + name + '" from favorites', 'success');
+    }
+
+    function renderFavorites() {
+      const favs = getFavorites();
+      const section = document.getElementById('favoritesSection');
+      const list = document.getElementById('favList');
+
+      if (!favs.length) {
+        section.style.display = 'none';
+        return;
+      }
+
+      section.style.display = '';
+      let html = '';
+      favs.forEach((f, i) => {
+        html += `<div class="fav-chip">
+          <span>${esc(f.item)}</span>
+          <span class="fav-macros">${f.calories}cal ${f.protein_g}p</span>
+          <button onclick="quickAddFavorite(${i})" title="Add to today">+</button>
+          <button class="fav-remove" onclick="removeFavorite(${i})" title="Remove">&times;</button>
+        </div>`;
+      });
+      list.innerHTML = html;
+    }
+
+    // --- 7-Day Trend ---
+    function renderTrend() {
+      const s = getSettings();
+      const barsEl = document.getElementById('trendBars');
+      const labelsEl = document.getElementById('trendLabels');
+
+      const days = [];
+      for (let i = 6; i >= 0; i--) {
+        const d = new Date(viewDate + 'T12:00:00');
+        d.setDate(d.getDate() - i);
+        days.push(d.toISOString().slice(0, 10));
+      }
+
+      const dayCals = days.map(date => {
+        let total = 0;
+        allData.forEach(r => {
+          let rd = r.date || '';
+          if (rd instanceof Date) rd = rd.toISOString();
+          if (String(rd).slice(0, 10) === date) total += num(r.calories);
+        });
+        return { date, cal: Math.round(total) };
+      });
+
+      const maxCal = Math.max(s.cal_target, ...dayCals.map(d => d.cal)) || 1;
+
+      let barsHtml = '';
+      let labelsHtml = '';
+
+      dayCals.forEach(d => {
+        const pct = Math.max(1, (d.cal / maxCal) * 100);
+        const isOver = d.cal > s.cal_target;
+        const barClass = d.cal === 0 ? 'empty' : (isOver ? 'over' : 'under');
+        barsHtml += `<div class="trend-bar-col"><div class="trend-bar ${barClass}" style="height:${pct}%"></div></div>`;
+
+        const dateObj = new Date(d.date + 'T12:00:00');
+        const dayLabel = dateObj.toLocaleDateString('en-US', { weekday: 'short' }).slice(0, 2);
+        labelsHtml += `<div class="trend-label">${dayLabel}<br><span class="trend-cal">${d.cal || '-'}</span></div>`;
+      });
+
+      barsEl.innerHTML = barsHtml;
+      labelsEl.innerHTML = labelsHtml;
+    }
+
+    // --- File handling ---
+    const dropZone = document.getElementById('dropZone');
+    const fileInput = document.getElementById('fileInput');
+
+    dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('dragover'); });
+    dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
+    dropZone.addEventListener('drop', e => {
+      e.preventDefault();
+      dropZone.classList.remove('dragover');
+      handleFiles(e.dataTransfer.files);
+    });
+    fileInput.addEventListener('change', e => handleFiles(e.target.files));
+
+    function copySampleFormat() {
+      const sample = JSON.stringify([{
+        date: todayStr(),
+        meal: "lunch",
+        item: "Chicken Breast",
+        calories: 280,
+        protein_g: 42,
+        carbs_g: 0,
+        fat_g: 6,
+        quantity: 1
+      }, {
+        date: todayStr(),
+        meal: "pre-workout",
+        item: "Protein Shake",
+        calories: 160,
+        protein_g: 30,
+        carbs_g: 8,
+        fat_g: 2,
+        quantity: 1
+      }], null, 2);
+      navigator.clipboard.writeText(sample).then(() => {
+        showStatus('Sample format copied to clipboard', 'success');
+      });
+    }
+
+    function importPastedJson() {
+      const raw = document.getElementById('pasteJson').value.trim();
+      if (!raw) { showStatus('Paste some JSON first', 'error'); return; }
+      try {
+        const json = JSON.parse(raw);
+        const entries = Array.isArray(json) ? json : [json];
+        allData.push(...entries);
+        saveToStorage();
+        document.getElementById('pasteJson').value = '';
+        renderDay();
+        renderTrend();
+        showStatus('Imported ' + entries.length + ' entry(s)!', 'success');
+      } catch (err) {
+        showStatus('Invalid JSON: ' + err.message, 'error');
+      }
+    }
+
+    function handleFiles(files) {
+      if (!files.length) return;
+      const allEntries = [];
+      let loaded = 0;
+
+      Array.from(files).forEach(file => {
+        const reader = new FileReader();
+        reader.onload = e => {
+          try {
+            const json = JSON.parse(e.target.result);
+            const entries = Array.isArray(json) ? json : [json];
+            allEntries.push(...entries);
+          } catch (err) {
+            showStatus('Invalid JSON in ' + file.name, 'error');
+            return;
+          }
+          loaded++;
+          if (loaded === files.length) {
+            pendingData = allEntries;
+            document.getElementById('uploadBtn').disabled = false;
+            document.getElementById('jsonPreview').style.display = 'block';
+            document.getElementById('jsonPreview').textContent = JSON.stringify(allEntries, null, 2);
+            showStatus(allEntries.length + ' entry(s) ready to save', 'success');
+          }
+        };
+        reader.readAsText(file);
+      });
+    }
+
+    // --- Save uploaded data ---
+    function saveData() {
+      if (!pendingData) return;
+      allData.push(...pendingData);
+      saveToStorage();
+      showStatus('Added ' + pendingData.length + ' entry(s)!', 'success');
+      pendingData = null;
+      document.getElementById('uploadBtn').disabled = true;
+      document.getElementById('jsonPreview').style.display = 'none';
+      fileInput.value = '';
+      document.getElementById('pasteJson').value = '';
+      renderDay();
+      renderTrend();
+    }
+
+    // --- Render ---
+    function renderDay() {
+      const s = getSettings();
+
+      const dayData = allData.filter(r => {
+        let d = r.date || '';
+        if (d instanceof Date) d = d.toISOString();
+        return String(d).slice(0, 10) === viewDate;
+      });
+
+      // Date display
+      const dateObj = new Date(viewDate + 'T12:00:00');
+      const opts = { weekday: 'short', month: 'short', day: 'numeric' };
+      const label = viewDate === todayStr() ? 'Today' : dateObj.toLocaleDateString('en-US', opts);
+      document.getElementById('currentDate').textContent = label + '  (' + viewDate + ')';
+
+      // Totals
+      const totals = { cal: 0, pro: 0, carb: 0, fat: 0 };
+      dayData.forEach(r => {
+        totals.cal += num(r.calories);
+        totals.pro += num(r.protein_g);
+        totals.carb += num(r.carbs_g);
+        totals.fat += num(r.fat_g);
+      });
+
+      // Cards with remaining
+      document.getElementById('totalCal').textContent = Math.round(totals.cal);
+      document.getElementById('totalPro').textContent = Math.round(totals.pro) + 'g';
+      document.getElementById('totalCarb').textContent = Math.round(totals.carb) + 'g';
+      document.getElementById('totalFat').textContent = Math.round(totals.fat) + 'g';
+
+      const calLeft = s.cal_target - Math.round(totals.cal);
+      const proLeft = s.pro_target - Math.round(totals.pro);
+      const carbLeft = s.carb_target - Math.round(totals.carb);
+      const fatLeft = s.fat_target - Math.round(totals.fat);
+
+      document.getElementById('calRemain').textContent = calLeft >= 0 ? calLeft + ' left' : Math.abs(calLeft) + ' over';
+      document.getElementById('proRemain').textContent = proLeft >= 0 ? proLeft + 'g left' : Math.abs(proLeft) + 'g over';
+      document.getElementById('carbRemain').textContent = carbLeft >= 0 ? carbLeft + 'g left' : Math.abs(carbLeft) + 'g over';
+      document.getElementById('fatRemain').textContent = fatLeft >= 0 ? fatLeft + 'g left' : Math.abs(fatLeft) + 'g over';
+
+      document.getElementById('calRemain').style.color = calLeft >= 0 ? '#5C7D6F' : '#B91C3A';
+      document.getElementById('proRemain').style.color = proLeft >= 0 ? '#5C7D6F' : '#B91C3A';
+      document.getElementById('carbRemain').style.color = carbLeft >= 0 ? '#5C7D6F' : '#B91C3A';
+      document.getElementById('fatRemain').style.color = fatLeft >= 0 ? '#5C7D6F' : '#B91C3A';
+
+      // Progress bars
+      updateBar('Cal', totals.cal, s.cal_target, '');
+      updateBar('Pro', totals.pro, s.pro_target, 'g');
+      updateBar('Carb', totals.carb, s.carb_target, 'g');
+      updateBar('Fat', totals.fat, s.fat_target, 'g');
+
+      // Meals
+      const mealList = document.getElementById('mealList');
+
+      if (!dayData.length) {
+        mealList.innerHTML = '<div class="empty-state">No entries for this day.</div>';
+        return;
+      }
+
+      const groups = {};
+      dayData.forEach(r => {
+        const meal = (r.meal || 'other').toLowerCase();
+        if (!groups[meal]) groups[meal] = [];
+        groups[meal].push(r);
+      });
+
+      const sortedMeals = Object.keys(groups).sort((a, b) => {
+        const ai = MEAL_ORDER.indexOf(a);
+        const bi = MEAL_ORDER.indexOf(b);
+        return (ai === -1 ? 99 : ai) - (bi === -1 ? 99 : bi);
+      });
+
+      let html = '';
+      sortedMeals.forEach(meal => {
+        let mealCal = 0;
+        let mealPro = 0;
+        groups[meal].forEach(r => {
+          mealCal += num(r.calories);
+          mealPro += num(r.protein_g);
+        });
+
+        html += `<div class="meal-group">`;
+        html += `<div class="meal-header">${esc(meal)} &middot; ${Math.round(mealCal)} cal &middot; ${Math.round(mealPro)}g protein</div>`;
+        groups[meal].forEach(r => {
+          const globalIdx = allData.indexOf(r);
+          const qty = r.quantity && r.quantity > 1 ? `<span class="item-qty">x${r.quantity}</span>` : '';
+          const notesAttr = r.notes ? ` title="${esc(r.notes)}"` : '';
+          const isFav = isFavorite(r);
+          const favClass = isFav ? ' fav-active' : '';
+          html += `
+            <div class="meal-item"${notesAttr}>
+              <span class="item-name">${esc(r.item || r.name || '?')}${qty}</span>
+              <div class="item-macros">
+                <span class="macro-cal">${num(r.calories)}</span>
+                <span class="macro-pro">${num(r.protein_g)}p</span>
+                <span class="macro-carb">${num(r.carbs_g)}c</span>
+                <span class="macro-fat">${num(r.fat_g)}f</span>
+              </div>
+              <div class="item-actions">
+                <button class="item-btn" onclick="editEntry(${globalIdx})" title="Edit">&#9998;</button>
+                <button class="item-btn${favClass}" onclick="toggleFavorite(${globalIdx})" title="Favorite">&#9733;</button>
+                <button class="item-btn del" onclick="deleteEntry(${globalIdx})" title="Delete">&times;</button>
+              </div>
+            </div>`;
+        });
+        html += `</div>`;
+      });
+
+      mealList.innerHTML = html;
+    }
+
+    function updateBar(id, current, target, unit) {
+      const pct = target > 0 ? Math.min(100, Math.round((current / target) * 100)) : 0;
+      const bar = document.getElementById('bar' + id);
+      bar.style.width = pct + '%';
+      bar.classList.toggle('over', current > target);
+      document.getElementById('bar' + id + 'Text').textContent = Math.round(current) + ' / ' + target + unit;
+    }
+
+    function num(v) {
+      const n = parseFloat(v);
+      return isNaN(n) ? 0 : n;
+    }
+
+    function esc(s) {
+      const d = document.createElement('div');
+      d.textContent = s;
+      return d.innerHTML;
+    }
+
+    // Init
+    populateSettings();
+    loadFromStorage();
+    renderFavorites();
+  </script>
+</body>
+</html>
