@@ -74,7 +74,8 @@
       gap: 0.25rem;
     }
 
-    .settings-grid input {
+    .settings-grid input,
+    .settings-grid select {
       padding: 0.4rem;
       border-radius: 4px;
       border: 1px solid #9DBFB0;
@@ -82,9 +83,11 @@
       color: #0A1F18;
       font-size: 0.85rem;
       width: 100%;
+      font-family: inherit;
     }
 
-    .settings-grid input:focus { outline: 2px solid #006A4E; outline-offset: -1px; border-color: #006A4E; }
+    .settings-grid input:focus,
+    .settings-grid select:focus { outline: 2px solid #006A4E; outline-offset: -1px; border-color: #006A4E; }
 
     .setup-panel .row {
       display: flex;
@@ -671,11 +674,42 @@
     <div class="setup-panel" id="setup">
       <h3>Body Stats</h3>
       <div class="settings-grid">
-        <label>Current Weight (lbs)<input type="number" id="setCurrWeight" /></label>
-        <label>Goal Weight (lbs)<input type="number" id="setGoalWeight" /></label>
-        <label>Current Body Fat %<input type="number" id="setCurrBf" /></label>
-        <label>Goal Body Fat %<input type="number" id="setGoalBf" /></label>
+        <label>Weight (lbs)<input type="number" id="setCurrWeight" /></label>
+        <label>Height (in)<input type="number" id="setHeight" placeholder="e.g. 70" /></label>
+        <label>Age<input type="number" id="setAge" placeholder="e.g. 25" /></label>
+        <label>Sex
+          <select id="setSex">
+            <option value="male">Male</option>
+            <option value="female">Female</option>
+          </select>
+        </label>
       </div>
+
+      <div class="settings-divider"></div>
+      <h3>Activity &amp; Goals</h3>
+      <div class="settings-grid">
+        <label>Activity Level
+          <select id="setActivity">
+            <option value="1.2">Sedentary (desk job, no exercise)</option>
+            <option value="1.375">Light (exercise 1-3 days/week)</option>
+            <option value="1.55">Moderate (exercise 3-5 days/week)</option>
+            <option value="1.725">Very Active (hard exercise 6-7 days/week)</option>
+            <option value="1.9">Extreme (physical job + hard training)</option>
+          </select>
+        </label>
+        <label>Calorie Deficit
+          <select id="setDeficit">
+            <option value="250">250 cal (~0.5 lb/week)</option>
+            <option value="300">300 cal (~0.6 lb/week)</option>
+            <option value="500">500 cal (~1 lb/week)</option>
+            <option value="750">750 cal (~1.5 lb/week)</option>
+          </select>
+        </label>
+        <label>Goal Weight (lbs)<input type="number" id="setGoalWeight" /></label>
+        <label>Body Fat % <span style="font-size:0.6rem;color:#94B0A3;">(optional)</span><input type="number" id="setCurrBf" placeholder="Leave blank" /></label>
+      </div>
+      <p style="font-size:0.65rem;color:#94B0A3;margin-top:0.25rem;">Uses Mifflin-St Jeor formula (weight, height, age, sex) by default. If you know your body fat %, fill it in to switch to Katch-McArdle — a more accurate formula based on lean body mass.</p>
+      <p id="formulaNote" style="font-size:0.7rem;color:#5C7D6F;margin-top:0.25rem;"></p>
 
       <div class="settings-divider"></div>
       <h3>Daily Macro Targets</h3>
@@ -685,7 +719,7 @@
         <label>Carbs (g)<input type="number" id="setCarbTarget" /></label>
         <label>Fat (g)<input type="number" id="setFatTarget" /></label>
       </div>
-      <p style="font-size:0.7rem;color:#5C7D6F;margin-top:0.25rem;">Based on Katch-McArdle BMR + light activity (1.375x) + 500cal deficit</p>
+      <p style="font-size:0.7rem;color:#5C7D6F;margin-top:0.25rem;">Recalculate auto-fills these, but you can override manually</p>
 
       <div class="row">
         <button class="save-btn" onclick="recalcTargets()">Recalculate</button>
@@ -857,9 +891,13 @@
 
     const DEFAULT_SETTINGS = {
       current_weight: 155,
+      height: 70,
+      age: 25,
+      sex: 'male',
+      activity: 1.55,
+      deficit: 500,
       goal_weight: 150,
-      current_bf: 20,
-      goal_bf: 15,
+      current_bf: '',
       cal_target: 1680,
       pro_target: 150,
       carb_target: 146,
@@ -883,29 +921,60 @@
 
     function recalcTargets() {
       const w = parseFloat(document.getElementById('setCurrWeight').value) || 155;
-      const bf = parseFloat(document.getElementById('setCurrBf').value) || 20;
+      const h = parseFloat(document.getElementById('setHeight').value) || 70;
+      const age = parseFloat(document.getElementById('setAge').value) || 25;
+      const sex = document.getElementById('setSex').value;
+      const activity = parseFloat(document.getElementById('setActivity').value) || 1.55;
+      const deficit = parseInt(document.getElementById('setDeficit').value) || 500;
+      const bf = document.getElementById('setCurrBf').value.trim();
       const gw = parseFloat(document.getElementById('setGoalWeight').value) || 150;
 
-      const leanMassKg = (w * (1 - bf / 100)) * 0.4536;
-      const bmr = 370 + (21.6 * leanMassKg);
-      const tdee = Math.round(bmr * 1.375);
-      const calTarget = Math.round(tdee - 500);
-      const proTarget = Math.round(gw * 1);
+      let bmr;
+      let formula;
+
+      if (bf && parseFloat(bf) > 0) {
+        // Katch-McArdle (uses body fat %)
+        const leanMassKg = (w * (1 - parseFloat(bf) / 100)) * 0.4536;
+        bmr = 370 + (21.6 * leanMassKg);
+        formula = 'Katch-McArdle';
+      } else {
+        // Mifflin-St Jeor (uses height, age, sex)
+        const wKg = w * 0.4536;
+        const hCm = h * 2.54;
+        if (sex === 'male') {
+          bmr = (10 * wKg) + (6.25 * hCm) - (5 * age) + 5;
+        } else {
+          bmr = (10 * wKg) + (6.25 * hCm) - (5 * age) - 161;
+        }
+        formula = 'Mifflin-St Jeor';
+      }
+
+      const tdee = Math.round(bmr * activity);
+      const calTarget = Math.round(tdee - deficit);
+      const proTarget = Math.round(gw * 0.9);
       const fatTarget = Math.round(w * 0.35);
-      const carbTarget = Math.round((calTarget - (proTarget * 4) - (fatTarget * 9)) / 4);
+      const carbTarget = Math.max(0, Math.round((calTarget - (proTarget * 4) - (fatTarget * 9)) / 4));
 
       document.getElementById('setCalTarget').value = calTarget;
       document.getElementById('setProTarget').value = proTarget;
       document.getElementById('setCarbTarget').value = carbTarget;
       document.getElementById('setFatTarget').value = fatTarget;
+
+      const activityLabel = document.getElementById('setActivity').selectedOptions[0].text.split('(')[0].trim();
+      document.getElementById('formulaNote').textContent =
+        formula + ' BMR (' + Math.round(bmr) + ') × ' + activityLabel + ' (' + activity + ') = ' + tdee + ' TDEE − ' + deficit + ' deficit = ' + calTarget + ' cal';
     }
 
     function saveAllSettings() {
       const s = {
         current_weight: parseFloat(document.getElementById('setCurrWeight').value) || DEFAULT_SETTINGS.current_weight,
+        height: parseFloat(document.getElementById('setHeight').value) || DEFAULT_SETTINGS.height,
+        age: parseFloat(document.getElementById('setAge').value) || DEFAULT_SETTINGS.age,
+        sex: document.getElementById('setSex').value,
+        activity: parseFloat(document.getElementById('setActivity').value) || DEFAULT_SETTINGS.activity,
+        deficit: parseInt(document.getElementById('setDeficit').value) || DEFAULT_SETTINGS.deficit,
         goal_weight: parseFloat(document.getElementById('setGoalWeight').value) || DEFAULT_SETTINGS.goal_weight,
-        current_bf: parseFloat(document.getElementById('setCurrBf').value) || DEFAULT_SETTINGS.current_bf,
-        goal_bf: parseFloat(document.getElementById('setGoalBf').value) || DEFAULT_SETTINGS.goal_bf,
+        current_bf: document.getElementById('setCurrBf').value.trim(),
         cal_target: parseInt(document.getElementById('setCalTarget').value) || DEFAULT_SETTINGS.cal_target,
         pro_target: parseInt(document.getElementById('setProTarget').value) || DEFAULT_SETTINGS.pro_target,
         carb_target: parseInt(document.getElementById('setCarbTarget').value) || DEFAULT_SETTINGS.carb_target,
@@ -919,9 +988,13 @@
     function populateSettings() {
       const s = getSettings();
       document.getElementById('setCurrWeight').value = s.current_weight;
+      document.getElementById('setHeight').value = s.height || DEFAULT_SETTINGS.height;
+      document.getElementById('setAge').value = s.age || DEFAULT_SETTINGS.age;
+      document.getElementById('setSex').value = s.sex || DEFAULT_SETTINGS.sex;
+      document.getElementById('setActivity').value = s.activity || DEFAULT_SETTINGS.activity;
+      document.getElementById('setDeficit').value = s.deficit || DEFAULT_SETTINGS.deficit;
       document.getElementById('setGoalWeight').value = s.goal_weight;
-      document.getElementById('setCurrBf').value = s.current_bf;
-      document.getElementById('setGoalBf').value = s.goal_bf;
+      document.getElementById('setCurrBf').value = s.current_bf || '';
       document.getElementById('setCalTarget').value = s.cal_target;
       document.getElementById('setProTarget').value = s.pro_target;
       document.getElementById('setCarbTarget').value = s.carb_target;
